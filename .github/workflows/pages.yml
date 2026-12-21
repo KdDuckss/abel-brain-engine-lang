@@ -25,13 +25,31 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.64
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+
+      - name: Build native speech generator
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2 --target abel
+          python3 scripts/generate_examples.py --abel build/abel
+
+      - name: Build browser WebAssembly module
+        run: |
+          emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-wasm --parallel 2 --target abel_wasm
 
       - name: Prepare website
         run: |
           mkdir -p _site/audio
           cp index.html _site/index.html
+          cp speech_examples.json _site/speech_examples.json
+          cp build-wasm/abel_wasm.js build-wasm/abel_wasm.wasm _site/
           cp audio/*.wav _site/audio/
 
       - name: Upload website artifact

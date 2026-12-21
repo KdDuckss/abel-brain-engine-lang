@@ -104,6 +104,20 @@ void test_rejects_invalid_air() {
     assert(rejected);
 }
 
+void test_abigail_voice_is_higher_and_brighter() {
+    const abel::SpeechSynthesizer abel;
+    abel::VoiceConfig config;
+    config.voice = abel::VoicePreset::abigail;
+    const abel::SpeechSynthesizer abigail(config);
+    assert(abigail.config().fundamental_hz > abel.config().fundamental_hz);
+    assert(abigail.config().vocal_tract_length_m < abel.config().vocal_tract_length_m);
+
+    const std::vector<float> abel_audio = abel.synthesize("Hello");
+    const std::vector<float> abigail_audio = abigail.synthesize("Hello");
+    assert(abel_audio.size() == abigail_audio.size());
+    assert(abel_audio != abigail_audio);
+}
+
 } // namespace
 
 int main() {
@@ -112,5 +126,6 @@ int main() {
     test_air_physics_are_finite_and_gravity_is_small();
     test_writes_pcm_wave_file();
     test_rejects_invalid_air();
+    test_abigail_voice_is_higher_and_brighter();
     std::cout << "All ABEL TTS tests passed.\n";
 }

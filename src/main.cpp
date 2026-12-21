@@ -8,7 +8,7 @@ namespace {
 
 void print_help() {
     std::cout << "ABEL physical speech synthesizer\n"
-              << "Usage: abel --say \"text to speak\" [--output speech.wav]\n"
+              << "Usage: abel --say \"text to speak\" [--voice abel|abigail] [--output speech.wav]\n"
               << "         abel --help\n";
 }
 
@@ -20,10 +20,21 @@ int run_speech(const int argc, char* argv[]) {
 
     const std::string text = argv[2];
     std::string output_path = "speech.wav";
+    abel::VoicePreset voice = abel::VoicePreset::abel;
     for (int index = 3; index < argc; ++index) {
         const std::string argument = argv[index];
         if (argument == "--output" && index + 1 < argc) {
             output_path = argv[++index];
+        } else if (argument == "--voice" && index + 1 < argc) {
+            const std::string voice_name = argv[++index];
+            if (voice_name == "abel") {
+                voice = abel::VoicePreset::abel;
+            } else if (voice_name == "abigail") {
+                voice = abel::VoicePreset::abigail;
+            } else {
+                std::cerr << "Unknown voice: " << voice_name << '\n';
+                return 2;
+            }
         } else {
             std::cerr << "Unexpected or incomplete argument: " << argument << '\n';
             print_help();
@@ -31,7 +42,9 @@ int run_speech(const int argc, char* argv[]) {
         }
     }
 
-    const abel::SpeechSynthesizer synthesizer;
+    abel::VoiceConfig config;
+    config.voice = voice;
+    const abel::SpeechSynthesizer synthesizer(config);
     const std::vector<float> audio = synthesizer.synthesize(text);
     if (audio.empty()) {
         std::cerr << "No speakable text was provided.\n";

@@ -12,6 +12,21 @@ target_compile_options(abel_tts PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(abel src/main.cpp)
 target_link_libraries(abel PRIVATE abel_tts)
 
+if(EMSCRIPTEN)
+    add_executable(abel_wasm src/wasm_bindings.cpp src/tts.cpp)
+    target_include_directories(abel_wasm PRIVATE include)
+    target_link_options(abel_wasm PRIVATE
+        --bind
+        --no-entry
+        -sMODULARIZE=1
+        -sEXPORT_NAME=createAbelModule
+        -sENVIRONMENT=web
+        -sALLOW_MEMORY_GROWTH=1
+        -sNO_EXIT_RUNTIME=1
+    )
+    set_target_properties(abel_wasm PROPERTIES OUTPUT_NAME "abel_wasm")
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(abel_tests tests/tts_tests.cpp)

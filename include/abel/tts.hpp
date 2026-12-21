@@ -27,7 +27,13 @@ struct AirState {
     float airflow_velocity_m_s;
 };
 
+enum class VoicePreset {
+    abel,
+    abigail
+};
+
 struct VoiceConfig {
+    VoicePreset voice = VoicePreset::abel;
     std::uint32_t sample_rate = 44100;
     float fundamental_hz = 118.0F;
     float lung_pressure_pascals = 800.0F;

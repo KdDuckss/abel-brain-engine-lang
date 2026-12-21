@@ -34,12 +34,22 @@ Run tests with:
 ctest --test-dir build --output-on-failure
 ```
 
-Open `index.html` to listen to 16 generated examples. Rebuild them after
-changing the synthesizer with:
+Open the GitHub Pages site to listen to 67 generated examples or enter your
+own text in the browser-side C++/WebAssembly synthesizer. Select either the
+lower-pitched ABEL preset or Abigail, which uses a higher pitch and shorter
+tract setting for a brighter, more feminine voice. These are stylized presets,
+not realistic biological voice models. The site requires an HTTP server
+because browsers restrict WebAssembly loading from `file://` pages.
+
+Rebuild the local example WAVs after changing the synthesizer with:
 
 ```sh
 bash scripts/generate_examples.sh
 ```
+
+The Pages workflow builds the native WAV generator and the WebAssembly module
+before publishing `index.html`, `speech_examples.json`, the module, and the
+audio gallery.
 
 The public API is in `include/abel/tts.hpp`. You can configure sample rate,
 pitch, lung pressure, vocal-tract length, and air properties with `VoiceConfig`.

@@ -195,6 +195,11 @@ void write_u32(std::ostream& output, const std::uint32_t value) {
 
 SpeechSynthesizer::SpeechSynthesizer(VoiceConfig config)
     : config_(std::move(config)), air_state_{} {
+    if (config_.voice == VoicePreset::abigail) {
+        config_.fundamental_hz = 195.0F;
+        config_.vocal_tract_length_m = 0.155F;
+    }
+
     const AirProperties& air = config_.air;
     if (config_.sample_rate < 8000 || config_.sample_rate > 192000 ||
         !std::isfinite(config_.fundamental_hz) || config_.fundamental_hz < 50.0F ||
