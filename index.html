@@ -3,35 +3,83 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ABEL Speech Lab (WASM)</title>
+  <title>ABEL Speech Lab (WASM + 3D Vocal Tract)</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     :root { color-scheme: dark; font-family: "IBM Plex Sans", system-ui, sans-serif; background: #080b12; color: #e2e8f0; }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 32px 18px 64px; }
-    .wrap { max-width: 1080px; margin: 0 auto; }
-    h1 { margin: 0 0 8px; font-size: 2rem; letter-spacing: -0.03em; }
-    .sub { color: #94a3b8; margin: 0 0 24px; }
-    .layout { display: grid; grid-template-columns: 320px 1fr; gap: 18px; }
-    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
-    .panel { background: #0f141f; border: 1px solid #1e293b; border-radius: 6px; padding: 18px; }
-    label { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin: 12px 0 5px; }
+    body { margin: 0; padding: 28px 18px 64px; }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.9rem; letter-spacing: -0.03em; }
+    h2 { margin: 0; font-size: 1.02rem; letter-spacing: -0.01em; }
+    .sub { color: #94a3b8; margin: 0 0 20px; font-size: 14px; }
+    .layout { display: grid; grid-template-columns: 310px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+    .panel { background: #0f141f; border: 1px solid #1e293b; border-radius: 6px; padding: 16px; }
+    .main-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .stage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+    @media (max-width: 1120px) { .stage-grid { grid-template-columns: 1fr; } }
+    label { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin: 11px 0 4px; }
     textarea, select { width: 100%; background: #080b12; border: 1px solid #1e293b; color: #f1f5f9; border-radius: 4px; padding: 10px; font: inherit; }
-    textarea { min-height: 92px; resize: vertical; }
+    textarea { min-height: 82px; resize: vertical; }
     input[type="range"] { width: 100%; accent-color: #2dd4bf; }
-    button { background: #2dd4bf; color: #042f2e; border: 0; border-radius: 4px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
-    button.ghost { background: #141b29; color: #cbd5e1; border: 1px solid #1e293b; font-weight: 500; font-size: 12px; padding: 6px 10px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
-    canvas { width: 100%; height: 110px; background: #080b12; border: 1px solid #1e293b; border-radius: 4px; margin-top: 14px; }
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
-    .metric { background: #080b12; border: 1px solid #1e293b; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px; }
-    .metric b { display: block; font-size: 15px; color: #2dd4bf; margin-top: 3px; }
-    audio { width: 100%; margin-top: 12px; }
+    button { background: #2dd4bf; color: #042f2e; border: 0; border-radius: 4px; padding: 9px 15px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    button.ghost { background: #141b29; color: #cbd5e1; border: 1px solid #1e293b; font-weight: 500; font-size: 12px; padding: 5px 10px; }
+    button.ghost:hover { border-color: #2dd4bf; color: #f8fafc; }
+    button.ghost.active { background: #1e293b; border-color: #2dd4bf; color: #5eead4; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+    canvas#wave { width: 100%; height: 148px; background: #080b12; border: 1px solid #1e293b; border-radius: 4px; display: block; cursor: crosshair; }
+    .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+    .metric { background: #080b12; border: 1px solid #1e293b; padding: 9px 10px; border-radius: 4px; font-family: monospace; font-size: 11px; color: #94a3b8; }
+    .metric b { display: block; font-size: 14px; color: #2dd4bf; margin-top: 2px; }
+    audio { width: 100%; margin-top: 10px; height: 36px; }
+    .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #1e293b; font-size: 12px; color: #94a3b8; }
+    .card-head strong { color: #f1f5f9; }
+    .tract-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+    .tract-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #1e293b; font-size: 12px; color: #94a3b8; }
+    .tract-head strong { color: #f1f5f9; }
+    .tract-sym { font-family: monospace; color: #2dd4bf; font-weight: 600; }
+    .tract-wrap { position: relative; flex: 1; min-height: 300px; background: #070b12; }
+    .tract-mount { width: 100%; height: 100%; min-height: 300px; }
+    .tract-legend { position: absolute; top: 10px; left: 10px; pointer-events: none; background: rgba(7, 11, 18, 0.9); border: 1px solid #1e293b; padding: 6px 8px; font-family: monospace; font-size: 10px; color: #cbd5e1; display: flex; flex-direction: column; gap: 4px; }
+    .tract-legend .dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; vertical-align: middle; background: #2dd4bf; }
+    .tract-legend .dot.amber { background: #f59e0b; }
+    .tract-legend .dot.cyan { background: #67e8f9; }
+    .tract-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 18px; color: #94a3b8; font-size: 12px; background: #070b12; }
+    .tract-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border-top: 1px solid #1e293b; background: #080b12; }
+    .tract-foot .cams { display: flex; gap: 6px; flex-wrap: wrap; }
+    .phonemes { display: flex; flex-wrap: wrap; gap: 5px; max-height: 110px; overflow-y: auto; margin-top: 8px; }
+    .ph-btn { background: #080b12; color: #cbd5e1; border: 1px solid #1e293b; border-radius: 3px; padding: 3px 7px; font-family: monospace; font-size: 11px; font-weight: 500; }
+    .ph-btn.vowel { border-color: rgba(45, 212, 191, 0.45); color: #99f6e4; }
+    .ph-btn.fric { border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+    .ph-btn.active { background: #1e293b; border-color: #f59e0b; color: #fff; }
+    .examples-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .examples-head p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
+    .examples-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .ex-card { background: #080b12; border: 1px solid #1e293b; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .ex-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .ex-title strong { font-size: 13px; color: #f1f5f9; }
+    .ex-tag { font-family: monospace; font-size: 10px; color: #2dd4bf; background: #042f2e; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
+    .ex-text { margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.4; flex: 1; }
+    .ex-meta { font-family: monospace; font-size: 10px; color: #64748b; }
+    .ex-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .ex-actions button { padding: 5px 10px; font-size: 11px; }
+    .ex-actions a { color: #2dd4bf; font-size: 11px; margin-left: auto; text-decoration: none; }
+    .ex-audio { width: 100%; height: 32px; margin-top: 2px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>ABEL Speech Lab</h1>
-    <p class="sub">Cascade formant physical synthesizer running natively via WebAssembly.</p>
+    <p class="sub">Cascade formant physical synthesizer running natively via WebAssembly with live 3D vocal tract visualization.</p>
     <div class="layout">
       <aside class="panel">
         <label for="voice">Voice Preset</label>
@@ -51,27 +99,109 @@
         <label>Headwind <span id="v-wind">0 m/s</span></label><input id="wind" type="range" min="0" max="35" step="1" value="0">
         <label>Room Reverb <span id="v-rev">0.06</span></label><input id="reverb" type="range" min="0" max="0.35" step="0.01" value="0.06">
       </aside>
-      <main class="panel">
-        <label for="text">Text or /ARPABET/ sequence</label>
-        <textarea id="text">She sells seashells by the seashore.</textarea>
-        <div class="row">
-          <button id="go">Synthesize Speech</button>
-          <button class="ghost" data-p="Peter Piper picked a peck of pickled peppers.">Peter Piper</button>
-          <button class="ghost" data-p="How much wood would a woodchuck chuck if a woodchuck could chuck wood?">Woodchuck</button>
-          <button class="ghost" data-p="Red lorry, yellow lorry, red lorry, yellow lorry.">Red Lorry</button>
-          <a id="dl" style="color:#2dd4bf;font-size:13px;margin-left:auto" download="abel.wav" hidden>Download WAV</a>
+
+      <div class="main-stack">
+        <section class="panel">
+          <label for="text" style="margin-top:0">Text or /ARPABET/ sequence</label>
+          <textarea id="text">She sells seashells by the seashore.</textarea>
+          <div class="row">
+            <button id="go">Synthesize Speech</button>
+            <button class="ghost" data-p="Peter Piper picked a peck of pickled peppers.">Peter Piper</button>
+            <button class="ghost" data-p="How much wood would a woodchuck chuck if a woodchuck could chuck wood?">Woodchuck</button>
+            <button class="ghost" data-p="Red lorry, yellow lorry, red lorry, yellow lorry.">Red Lorry</button>
+            <a id="dl" style="color:#2dd4bf;font-size:13px;margin-left:auto" download="abel.wav" hidden>Download WAV</a>
+          </div>
+          <p id="status" style="color:#94a3b8;font-size:12px;margin:10px 0 0">Ready.</p>
+          <audio id="player" controls hidden></audio>
+        </section>
+
+        <div class="stage-grid">
+          <section class="panel">
+            <div class="card-head">
+              <strong>Waveform &amp; Gas Telemetry</strong>
+              <span id="wave-info">Click trace to seek</span>
+            </div>
+            <canvas id="wave" width="900" height="160"></canvas>
+            <div id="metrics" class="metrics"></div>
+          </section>
+
+          <section class="panel tract-card">
+            <div class="tract-head">
+              <div><strong>Vocal Tract 3D</strong> · <span id="tract-sym" class="tract-sym">Rest</span> <span id="tract-label">Neutral Rest</span></div>
+              <span style="font-family:monospace;font-size:11px">Drag to orbit · Scroll</span>
+            </div>
+            <div class="tract-wrap">
+              <div id="tract-mount" class="tract-mount"></div>
+              <div id="tract-fallback" class="tract-fallback" hidden>3D view requires WebGL and access to cdn.jsdelivr.net for Three.js.</div>
+              <div class="tract-legend">
+                <div><span class="dot"></span><span id="tract-flow">Airflow 37.8 m/s</span></div>
+                <div id="tract-he-row" hidden><span class="dot cyan"></span><span id="tract-he">He 0%</span></div>
+                <div><span id="tract-mode-dot" class="dot"></span><span id="tract-mode">Laminar oral flow</span></div>
+              </div>
+            </div>
+            <div class="tract-foot">
+              <div class="cams">
+                <button type="button" class="ghost active" data-cam="side">Side</button>
+                <button type="button" class="ghost" data-cam="front">Front Lips</button>
+                <button type="button" class="ghost" data-cam="larynx">Vocal Folds</button>
+              </div>
+              <button type="button" class="ghost" data-cam="side">Reset</button>
+            </div>
+          </section>
         </div>
-        <p id="status" style="color:#94a3b8;font-size:13px;margin:10px 0 0">Ready.</p>
-        <audio id="player" controls hidden></audio>
-        <canvas id="wave" width="900" height="140"></canvas>
-        <div id="metrics" class="metrics"></div>
-      </main>
+
+        <section class="panel" id="phoneme-panel" hidden>
+          <div class="card-head" style="margin-bottom:4px">
+            <strong>Phoneme Sequence</strong>
+            <span>Click any sound to jump &amp; pose the 3D vocal tract</span>
+          </div>
+          <div id="phoneme-list" class="phonemes"></div>
+        </section>
+
+        <section class="panel">
+          <div class="examples-head">
+            <div>
+              <h2>Pre-Made Audio Examples</h2>
+              <p>Click Play to synthesize &amp; animate the 3D vocal tract via WebAssembly, or Load settings into the editor.</p>
+            </div>
+            <button id="render-all" class="ghost" type="button">Generate All Previews</button>
+          </div>
+          <div id="examples-grid" class="examples-grid"></div>
+        </section>
+      </div>
     </div>
   </div>
   <script src="abel_wasm.js"></script>
   <script>
     const el = (id) => document.getElementById(id);
     let modPromise, audioUrl;
+    const exampleCache = new Map();
+
+    // Shared bridge read continuously by the 3D vocal tract animation loop.
+    window.__ABEL_STATE = {
+      phonemes: [],
+      air: { airflowVelocityMs: 37.8, reynoldsNumber: 6900, flowWarning: false, soundSpeedMs: 345.1 },
+      heliumFraction: 0,
+      fundamentalHz: 122,
+      vocalTractLengthM: 0.168,
+      durationSeconds: 0,
+      samples: null,
+      activeAudio: el("player"),
+      playheadTime: 0,
+      isPlaying: false
+    };
+
+    const EXAMPLES = [
+      { id: "abel-seashells", title: "ABEL · Seashells", tag: "Sibilants", voice: "abel", rate: 1.0, robotic: 0.72, articulation: 0.80, helium: 0.0, temp: 22, wind: 0, reverb: 0.06, text: "She sells seashells by the seashore." },
+      { id: "abigail-peter", title: "Abigail · Peter Piper", tag: "Plosives", voice: "abigail", rate: 1.0, robotic: 0.68, articulation: 0.84, helium: 0.0, temp: 22, wind: 0, reverb: 0.06, text: "Peter Piper picked a peck of pickled peppers." },
+      { id: "helium-chamber", title: "Helium Chamber", tag: "65% He", voice: "abel", rate: 1.0, robotic: 0.72, articulation: 0.78, helium: 0.65, temp: 22, wind: 0, reverb: 0.06, text: "Hello! My voice is traveling through a helium chamber." },
+      { id: "baritone-woodchuck", title: "Baritone · Woodchuck", tag: "Deep Chest", voice: "baritone", rate: 1.0, robotic: 0.62, articulation: 0.78, helium: 0.0, temp: 22, wind: 0, reverb: 0.14, text: "How much wood would a woodchuck chuck if a woodchuck could chuck wood?" },
+      { id: "classic-bot-lorry", title: "Classic 80s Machine", tag: "Robot Lock", voice: "robot_classic", rate: 1.05, robotic: 1.0, articulation: 0.88, helium: 0.0, temp: 22, wind: 0, reverb: 0.04, text: "Red lorry, yellow lorry, red lorry, yellow lorry." },
+      { id: "crosswind-tunnel", title: "Crosswind Tunnel", tag: "24 m/s Wind", voice: "tenor", rate: 1.0, robotic: 0.45, articulation: 0.78, helium: 0.0, temp: 14, wind: 24, reverb: 0.06, text: "This is a physical speech test in a crosswind tunnel." },
+      { id: "soprano-question", title: "Soprano · Question", tag: "Intonation", voice: "soprano", rate: 1.0, robotic: 0.50, articulation: 0.80, helium: 0.0, temp: 22, wind: 0, reverb: 0.08, text: "Can you hear every vowel and consonant clearly now?" },
+      { id: "arpabet-override", title: "Direct /ARPABET/", tag: "Phonemes", voice: "abel", rate: 0.95, robotic: 0.75, articulation: 0.85, helium: 0.0, temp: 22, wind: 0, reverb: 0.06, text: "/SH IY1 S EH1 L Z S IY1 SH EH2 L Z/" }
+    ];
+
     const sync = () => {
       el("v-rate").textContent = Number(el("rate").value).toFixed(2) + "x";
       el("v-rob").textContent = Number(el("robotic").value).toFixed(2);
@@ -80,9 +210,23 @@
       el("v-temp").textContent = el("temp").value + " °C";
       el("v-wind").textContent = el("wind").value + " m/s";
       el("v-rev").textContent = Number(el("reverb").value).toFixed(2);
+      window.__ABEL_STATE.heliumFraction = +el("helium").value;
     };
     ["rate","robotic","articulation","helium","temp","wind","reverb"].forEach(id => el(id).addEventListener("input", sync));
     document.querySelectorAll("[data-p]").forEach(btn => btn.addEventListener("click", () => { el("text").value = btn.dataset.p; }));
+
+    function applyToEditor(item) {
+      el("voice").value = item.voice;
+      el("rate").value = item.rate;
+      el("robotic").value = item.robotic;
+      el("articulation").value = item.articulation;
+      el("helium").value = item.helium;
+      el("temp").value = item.temp;
+      el("wind").value = item.wind;
+      el("reverb").value = item.reverb;
+      el("text").value = item.text;
+      sync();
+    }
 
     function makeWav(samples, sr) {
       const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
@@ -98,46 +242,676 @@
       return new Blob([buf], { type: "audio/wav" });
     }
 
+    async function synthesizeWithSettings(text, settings) {
+      modPromise ??= createAbelModule();
+      const mod = await modPromise;
+      const opt = mod.presetOptions(settings.voice);
+      opt.speechRate = +settings.rate;
+      opt.roboticity = +settings.robotic;
+      opt.articulation = +settings.articulation;
+      opt.heliumFraction = +settings.helium;
+      opt.temperatureC = +settings.temp;
+      opt.ambientWindMs = +settings.wind;
+      opt.roomReverb = +settings.reverb;
+      const res = mod.synthesizeDetailed(text, opt);
+      const samples = new Float32Array(res.audio.size());
+      for (let i = 0; i < samples.length; i++) samples[i] = res.audio.get(i);
+      const phonemes = [];
+      for (let i = 0; i < res.phonemes.size(); i++) {
+        const p = res.phonemes.get(i);
+        phonemes.push({
+          symbol: p.symbol, word: p.word, kind: p.kind, stress: p.stress,
+          startSeconds: p.startSeconds, endSeconds: p.endSeconds
+        });
+      }
+      const air = res.air;
+      const durationSeconds = res.durationSeconds;
+      const fundamentalHz = opt.fundamentalHz;
+      const vocalTractLengthM = opt.vocalTractLengthM;
+      res.audio.delete(); res.phonemes.delete();
+      const url = URL.createObjectURL(makeWav(samples, 44100));
+      return { url, samples, phonemes, air, durationSeconds, fundamentalHz, vocalTractLengthM, heliumFraction: +settings.helium };
+    }
+
+    function drawWave(data, playheadSec = 0) {
+      const canvas = el("wave");
+      const c = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height, mid = h / 2;
+      c.fillStyle = "#080b12";
+      c.fillRect(0, 0, w, h);
+      c.strokeStyle = "#1e293b";
+      c.beginPath(); c.moveTo(0, mid); c.lineTo(w, mid); c.stroke();
+      if (data && data.samples && data.samples.length) {
+        c.strokeStyle = "#2dd4bf";
+        c.lineWidth = 1.25;
+        c.beginPath();
+        const spp = data.samples.length / w;
+        for (let x = 0; x < w; x++) {
+          const s0 = Math.floor(x * spp);
+          const s1 = Math.min(data.samples.length, Math.max(s0 + 1, Math.floor((x + 1) * spp)));
+          let mn = 1, mx = -1;
+          for (let i = s0; i < s1; i++) {
+            const v = data.samples[i];
+            if (v < mn) mn = v;
+            if (v > mx) mx = v;
+          }
+          c.moveTo(x + 0.5, mid - mx * (mid - 10));
+          c.lineTo(x + 0.5, mid - mn * (mid - 10));
+        }
+        c.stroke();
+        if (playheadSec > 0 && data.durationSeconds > 0) {
+          const px = (playheadSec / data.durationSeconds) * w;
+          c.strokeStyle = "#f59e0b";
+          c.lineWidth = 2;
+          c.beginPath(); c.moveTo(px, 0); c.lineTo(px, h); c.stroke();
+        }
+      }
+    }
+
+    function bindActiveOutput(data, audioEl) {
+      const st = window.__ABEL_STATE;
+      st.phonemes = data.phonemes;
+      st.air = data.air;
+      st.heliumFraction = data.heliumFraction;
+      st.fundamentalHz = data.fundamentalHz;
+      st.vocalTractLengthM = data.vocalTractLengthM;
+      st.durationSeconds = data.durationSeconds;
+      st.samples = data.samples;
+      st.activeAudio = audioEl;
+      st.playheadTime = audioEl ? audioEl.currentTime : 0;
+      st.isPlaying = audioEl ? !audioEl.paused : false;
+
+      drawWave(data, st.playheadTime);
+      el("wave-info").textContent = data.durationSeconds.toFixed(2) + " s · Click to seek";
+      const a = data.air;
+      el("metrics").innerHTML =
+        '<div class="metric">Sound Speed<b>' + a.soundSpeedMs.toFixed(1) + ' m/s</b></div>' +
+        '<div class="metric">Air Density<b>' + a.densityKgM3.toFixed(3) + ' kg/m³</b></div>' +
+        '<div class="metric">Impedance<b>' + a.acousticImpedance.toFixed(1) + ' Pa·s/m</b></div>' +
+        '<div class="metric">Reynolds<b>' + Math.round(a.reynoldsNumber) + '</b></div>';
+
+      const phPanel = el("phoneme-panel");
+      const phList = el("phoneme-list");
+      const visible = data.phonemes.filter(p => !(p.kind === "silence" && p.symbol === " "));
+      phPanel.hidden = visible.length === 0;
+      phList.innerHTML = "";
+      visible.forEach(p => {
+        const b = document.createElement("button");
+        b.type = "button";
+        const cls = (p.kind === "vowel" || p.kind === "diphthong") ? "vowel" : (p.kind === "fricative" || p.kind === "voiced_fric" || p.kind === "affricate") ? "fric" : "";
+        b.className = "ph-btn " + cls;
+        b.textContent = p.kind === "silence" ? p.symbol : p.symbol;
+        b.title = (p.word ? p.word + " · " : "") + Math.round((p.endSeconds - p.startSeconds) * 1000) + " ms";
+        b.dataset.start = p.startSeconds;
+        b.dataset.end = p.endSeconds;
+        b.addEventListener("click", () => {
+          const mid = (p.startSeconds + p.endSeconds) * 0.5;
+          st.playheadTime = mid;
+          if (audioEl) audioEl.currentTime = mid;
+          drawWave(data, mid);
+          highlightPhoneme(mid);
+        });
+        phList.appendChild(b);
+      });
+    }
+
+    function highlightPhoneme(t) {
+      el("phoneme-list").querySelectorAll(".ph-btn").forEach(b => {
+        const hit = t > 0 && t >= +b.dataset.start && t <= +b.dataset.end;
+        b.classList.toggle("active", hit);
+      });
+    }
+
+    el("wave").addEventListener("click", (e) => {
+      const st = window.__ABEL_STATE;
+      if (!st.durationSeconds || !st.samples) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      const t = frac * st.durationSeconds;
+      st.playheadTime = t;
+      if (st.activeAudio) st.activeAudio.currentTime = t;
+      drawWave(st, t);
+      highlightPhoneme(t);
+    });
+
+    function wireAudioSync(audioEl) {
+      audioEl.addEventListener("play", () => {
+        document.querySelectorAll("audio").forEach(a => { if (a !== audioEl) a.pause(); });
+        window.__ABEL_STATE.activeAudio = audioEl;
+        window.__ABEL_STATE.isPlaying = true;
+      });
+      audioEl.addEventListener("pause", () => {
+        if (window.__ABEL_STATE.activeAudio === audioEl) window.__ABEL_STATE.isPlaying = false;
+      });
+      audioEl.addEventListener("ended", () => {
+        if (window.__ABEL_STATE.activeAudio === audioEl) {
+          window.__ABEL_STATE.isPlaying = false;
+          window.__ABEL_STATE.playheadTime = 0;
+          drawWave(window.__ABEL_STATE, 0);
+          highlightPhoneme(0);
+        }
+      });
+      audioEl.addEventListener("seeked", () => {
+        if (window.__ABEL_STATE.activeAudio === audioEl) {
+          window.__ABEL_STATE.playheadTime = audioEl.currentTime;
+          drawWave(window.__ABEL_STATE, audioEl.currentTime);
+          highlightPhoneme(audioEl.currentTime);
+        }
+      });
+    }
+    wireAudioSync(el("player"));
+
+    // Continuous playhead sync loop for waveform + phoneme pills
+    (function syncLoop() {
+      const st = window.__ABEL_STATE;
+      if (st.isPlaying && st.activeAudio && !st.activeAudio.paused) {
+        st.playheadTime = st.activeAudio.currentTime;
+        if (st.samples) drawWave(st, st.playheadTime);
+        highlightPhoneme(st.playheadTime);
+      }
+      requestAnimationFrame(syncLoop);
+    })();
+
+    async function renderExample(item, playAfter = true) {
+      const card = document.querySelector('[data-ex="' + item.id + '"]');
+      const btn = card.querySelector("[data-play]");
+      const audioEl = card.querySelector("audio");
+      const dlEl = card.querySelector("a[download]");
+      const metaEl = card.querySelector(".ex-meta");
+
+      try {
+        let entry = exampleCache.get(item.id);
+        if (!entry) {
+          btn.disabled = true; btn.textContent = "Rendering...";
+          entry = await synthesizeWithSettings(item.text, item);
+          exampleCache.set(item.id, entry);
+          audioEl.src = entry.url; audioEl.hidden = false;
+          dlEl.href = entry.url; dlEl.hidden = false;
+          metaEl.textContent = item.voice + " · " + entry.durationSeconds.toFixed(2) + " s · " + Math.round(entry.air.soundSpeedMs) + " m/s";
+        }
+        btn.disabled = false; btn.textContent = "Play";
+        if (playAfter) {
+          document.querySelectorAll("audio").forEach(a => { if (a !== audioEl) a.pause(); });
+          applyToEditor(item);
+          bindActiveOutput(entry, audioEl);
+          audioEl.currentTime = 0;
+          await audioEl.play().catch(() => {});
+          el("status").textContent = "Playing example: " + item.title + " (" + entry.durationSeconds.toFixed(2) + " s).";
+        }
+      } catch (err) {
+        btn.disabled = false; btn.textContent = "Retry";
+        metaEl.textContent = "Error: " + err.message;
+      }
+    }
+
+    function buildExampleCards() {
+      const grid = el("examples-grid");
+      grid.innerHTML = "";
+      for (const item of EXAMPLES) {
+        const card = document.createElement("article");
+        card.className = "ex-card";
+        card.dataset.ex = item.id;
+        card.innerHTML =
+          '<div class="ex-title"><strong>' + item.title + '</strong><span class="ex-tag">' + item.tag + '</span></div>' +
+          '<p class="ex-text">' + item.text + '</p>' +
+          '<div class="ex-meta">' + item.voice + ' · ' + Math.round(item.helium * 100) + '% He · ' + item.wind + ' m/s wind</div>' +
+          '<audio class="ex-audio" controls hidden></audio>' +
+          '<div class="ex-actions">' +
+            '<button type="button" data-play>Play</button>' +
+            '<button type="button" class="ghost" data-load>Load</button>' +
+            '<a download="' + item.id + '.wav" hidden>WAV</a>' +
+          '</div>';
+        const audioEl = card.querySelector("audio");
+        wireAudioSync(audioEl);
+        audioEl.addEventListener("play", () => {
+          const entry = exampleCache.get(item.id);
+          if (entry) bindActiveOutput(entry, audioEl);
+        });
+        card.querySelector("[data-play]").addEventListener("click", () => renderExample(item, true));
+        card.querySelector("[data-load]").addEventListener("click", () => {
+          applyToEditor(item);
+          el("status").textContent = "Loaded preset: " + item.title + ". Click Synthesize Speech to render.";
+        });
+        grid.appendChild(card);
+      }
+    }
+    buildExampleCards();
+
+    el("render-all").addEventListener("click", async () => {
+      const btn = el("render-all");
+      btn.disabled = true; btn.textContent = "Generating...";
+      for (const item of EXAMPLES) await renderExample(item, false);
+      btn.disabled = false; btn.textContent = "All Previews Ready";
+    });
+
     el("go").addEventListener("click", async () => {
       try {
         el("status").textContent = "Synthesizing...";
-        modPromise ??= createAbelModule();
-        const mod = await modPromise;
-        const opt = mod.presetOptions(el("voice").value);
-        opt.speechRate = +el("rate").value;
-        opt.roboticity = +el("robotic").value;
-        opt.articulation = +el("articulation").value;
-        opt.heliumFraction = +el("helium").value;
-        opt.temperatureC = +el("temp").value;
-        opt.ambientWindMs = +el("wind").value;
-        opt.roomReverb = +el("reverb").value;
-        const res = mod.synthesizeDetailed(el("text").value, opt);
-        const samples = new Float32Array(res.audio.size());
-        for (let i = 0; i < samples.length; i++) samples[i] = res.audio.get(i);
-        res.audio.delete(); res.phonemes.delete();
+        const data = await synthesizeWithSettings(el("text").value, {
+          voice: el("voice").value, rate: el("rate").value, robotic: el("robotic").value,
+          articulation: el("articulation").value, helium: el("helium").value,
+          temp: el("temp").value, wind: el("wind").value, reverb: el("reverb").value
+        });
         if (audioUrl) URL.revokeObjectURL(audioUrl);
-        audioUrl = URL.createObjectURL(makeWav(samples, 44100));
-        el("player").src = audioUrl; el("player").hidden = false;
+        audioUrl = data.url;
+        const player = el("player");
+        player.src = audioUrl; player.hidden = false;
         el("dl").href = audioUrl; el("dl").hidden = false;
-        const c = el("wave").getContext("2d");
-        c.clearRect(0, 0, 900, 140); c.strokeStyle = "#2dd4bf"; c.beginPath();
-        for (let x = 0; x < 900; x++) {
-          const s = samples[Math.floor((x / 900) * samples.length)] || 0;
-          const y = 70 - s * 62;
-          if (x === 0) c.moveTo(x, y); else c.lineTo(x, y);
-        }
-        c.stroke();
-        const a = res.air;
-        el("metrics").innerHTML =
-          '<div class="metric">Sound Speed<b>' + a.soundSpeedMs.toFixed(1) + ' m/s</b></div>' +
-          '<div class="metric">Air Density<b>' + a.densityKgM3.toFixed(3) + ' kg/m³</b></div>' +
-          '<div class="metric">Impedance<b>' + a.acousticImpedance.toFixed(1) + ' Pa·s/m</b></div>' +
-          '<div class="metric">Reynolds<b>' + Math.round(a.reynoldsNumber) + '</b></div>';
-        el("status").textContent = "Generated " + res.durationSeconds.toFixed(2) + " s of audio.";
+        bindActiveOutput(data, player);
+        el("status").textContent = "Generated " + data.durationSeconds.toFixed(2) + " s of audio.";
       } catch (err) {
         el("status").textContent = "Error: " + err.message;
       }
     });
+  </script>
+
+  <script type="module">
+    const fallbackEl = document.getElementById("tract-fallback");
+    try {
+      const THREE = await import("three");
+      const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+      const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
+
+      const CAM_PRESETS = {
+        side: { pos: [0.08, 0.16, 6.25], target: [0.08, 0.04, 0.0] },
+        front: { pos: [3.15, 0.22, 1.32], target: [0.88, 0.08, 0.0] },
+        larynx: { pos: [-0.08, -0.05, 1.88], target: [-0.52, -0.98, 0.0] }
+      };
+
+      const ZONE_POS = {
+        none: [0.9, 0.05, 0], lips: [1.05, 0.05, 0], labiodental: [0.96, 0.12, 0],
+        interdental: [0.9, 0.13, 0], alveolar: [0.71, 0.31, 0], palatal: [0.36, 0.4, 0],
+        velar: [-0.14, 0.36, 0], glottis: [-0.52, -1.02, 0]
+      };
+
+      const REST = { symbol: "rest", label: "Neutral Rest", jawOpen: 0.16, tongueHeight: 0.42, tongueFront: 0.46, tongueTipLift: 0.08, tongueCurl: 0, lipOpen: 0.22, lipRound: 0.1, lipClose: 0.18, velumOpen: 0.12, glottisOpen: 0.42, voiced: 0, turbulence: 0.08, zone: "none" };
+      const bp = (o) => Object.assign({ label: "Vowel", jawOpen: 0.45, tongueHeight: 0.45, tongueFront: 0.5, tongueTipLift: 0.1, tongueCurl: 0, lipOpen: 0.5, lipRound: 0.12, lipClose: 0, velumOpen: 0.04, glottisOpen: 0.1, voiced: 1, turbulence: 0.04, zone: "none" }, o);
+      const POSES = {
+        AA: bp({ label: "Open Back", jawOpen: 0.88, tongueHeight: 0.14, tongueFront: 0.22, lipOpen: 0.88, lipRound: 0.08 }),
+        AE: bp({ label: "Open Front", jawOpen: 0.78, tongueHeight: 0.22, tongueFront: 0.84, lipOpen: 0.78, lipRound: 0.04 }),
+        AH: bp({ label: "Mid Central", jawOpen: 0.56, tongueHeight: 0.36, tongueFront: 0.48, lipOpen: 0.56, lipRound: 0.08 }),
+        AO: bp({ label: "Rounded Back", jawOpen: 0.62, tongueHeight: 0.28, tongueFront: 0.18, lipOpen: 0.58, lipRound: 0.66 }),
+        EH: bp({ label: "Mid Front", jawOpen: 0.54, tongueHeight: 0.48, tongueFront: 0.84, lipOpen: 0.56, lipRound: 0.04 }),
+        ER: bp({ label: "Rhotic Vowel", jawOpen: 0.36, tongueHeight: 0.62, tongueFront: 0.46, tongueTipLift: 0.42, tongueCurl: 0.86, lipOpen: 0.42, lipRound: 0.48 }),
+        IH: bp({ label: "Near-Close Front", jawOpen: 0.34, tongueHeight: 0.74, tongueFront: 0.82, lipOpen: 0.42, lipRound: 0.04 }),
+        IY: bp({ label: "Close Front", jawOpen: 0.22, tongueHeight: 0.94, tongueFront: 0.94, lipOpen: 0.36, lipRound: 0.02 }),
+        UH: bp({ label: "Near-Close Back", jawOpen: 0.34, tongueHeight: 0.72, tongueFront: 0.22, lipOpen: 0.38, lipRound: 0.64 }),
+        UW: bp({ label: "Close Back Rounded", jawOpen: 0.2, tongueHeight: 0.9, tongueFront: 0.12, lipOpen: 0.24, lipRound: 0.96 }),
+        AW: bp({ label: "Diphthong /AW/", jawOpen: 0.82, tongueHeight: 0.18, tongueFront: 0.28, lipOpen: 0.8, lipRound: 0.18 }),
+        AY: bp({ label: "Diphthong /AY/", jawOpen: 0.82, tongueHeight: 0.18, tongueFront: 0.36, lipOpen: 0.8, lipRound: 0.08 }),
+        EY: bp({ label: "Diphthong /EY/", jawOpen: 0.52, tongueHeight: 0.52, tongueFront: 0.82, lipOpen: 0.56, lipRound: 0.04 }),
+        OW: bp({ label: "Diphthong /OW/", jawOpen: 0.54, tongueHeight: 0.42, tongueFront: 0.2, lipOpen: 0.5, lipRound: 0.58 }),
+        OY: bp({ label: "Diphthong /OY/", jawOpen: 0.58, tongueHeight: 0.32, tongueFront: 0.18, lipOpen: 0.54, lipRound: 0.68 }),
+        M: bp({ label: "Bilabial Nasal", jawOpen: 0.08, tongueHeight: 0.4, tongueFront: 0.45, lipOpen: 0, lipClose: 1, velumOpen: 0.96, zone: "lips" }),
+        N: bp({ label: "Alveolar Nasal", jawOpen: 0.2, tongueHeight: 0.72, tongueFront: 0.78, tongueTipLift: 0.96, lipOpen: 0.28, velumOpen: 0.96, zone: "alveolar" }),
+        NG: bp({ label: "Velar Nasal", jawOpen: 0.28, tongueHeight: 0.94, tongueFront: 0.12, lipOpen: 0.34, velumOpen: 0.96, zone: "velar" }),
+        L: bp({ label: "Alveolar Lateral", jawOpen: 0.34, tongueHeight: 0.68, tongueFront: 0.72, tongueTipLift: 0.94, lipOpen: 0.4, zone: "alveolar" }),
+        R: bp({ label: "Retroflex Liquid", jawOpen: 0.32, tongueHeight: 0.66, tongueFront: 0.44, tongueTipLift: 0.48, tongueCurl: 0.92, lipOpen: 0.38, lipRound: 0.56, zone: "palatal" }),
+        W: bp({ label: "Labial-Velar Glide", jawOpen: 0.18, tongueHeight: 0.88, tongueFront: 0.1, lipOpen: 0.18, lipRound: 0.98, zone: "lips" }),
+        Y: bp({ label: "Palatal Glide", jawOpen: 0.2, tongueHeight: 0.95, tongueFront: 0.92, tongueTipLift: 0.25, lipOpen: 0.32, lipRound: 0.04, zone: "palatal" }),
+        S: bp({ label: "Alveolar Sibilant", jawOpen: 0.16, tongueHeight: 0.78, tongueFront: 0.84, tongueTipLift: 0.88, lipOpen: 0.26, glottisOpen: 0.82, voiced: 0, turbulence: 0.95, zone: "alveolar" }),
+        SH: bp({ label: "Postalveolar Sibilant", jawOpen: 0.22, tongueHeight: 0.82, tongueFront: 0.7, tongueTipLift: 0.72, tongueCurl: 0.28, lipOpen: 0.32, lipRound: 0.76, glottisOpen: 0.84, voiced: 0, turbulence: 1, zone: "palatal" }),
+        F: bp({ label: "Labiodental Fricative", jawOpen: 0.14, lipOpen: 0.12, lipClose: 0.68, glottisOpen: 0.78, voiced: 0, turbulence: 0.82, zone: "labiodental" }),
+        TH: bp({ label: "Interdental Fricative", jawOpen: 0.2, tongueHeight: 0.64, tongueFront: 0.96, tongueTipLift: 0.86, lipOpen: 0.28, glottisOpen: 0.78, voiced: 0, turbulence: 0.72, zone: "interdental" }),
+        HH: bp({ label: "Glottal Aspiration", jawOpen: 0.48, tongueHeight: 0.4, lipOpen: 0.52, glottisOpen: 0.88, voiced: 0, turbulence: 0.64, zone: "glottis" }),
+        Z: bp({ label: "Voiced Sibilant", jawOpen: 0.16, tongueHeight: 0.78, tongueFront: 0.84, tongueTipLift: 0.88, lipOpen: 0.26, glottisOpen: 0.14, voiced: 0.92, turbulence: 0.78, zone: "alveolar" }),
+        ZH: bp({ label: "Voiced Postalveolar", jawOpen: 0.22, tongueHeight: 0.82, tongueFront: 0.7, tongueTipLift: 0.72, tongueCurl: 0.28, lipOpen: 0.32, lipRound: 0.74, glottisOpen: 0.14, voiced: 0.92, turbulence: 0.8, zone: "palatal" }),
+        V: bp({ label: "Voiced Labiodental", jawOpen: 0.14, lipOpen: 0.12, lipClose: 0.66, glottisOpen: 0.16, voiced: 0.92, turbulence: 0.58, zone: "labiodental" }),
+        DH: bp({ label: "Voiced Interdental", jawOpen: 0.2, tongueHeight: 0.64, tongueFront: 0.95, tongueTipLift: 0.84, lipOpen: 0.28, glottisOpen: 0.16, voiced: 0.92, turbulence: 0.52, zone: "interdental" }),
+        CH: bp({ label: "Voiceless Affricate", jawOpen: 0.18, tongueHeight: 0.86, tongueFront: 0.72, tongueTipLift: 0.84, tongueCurl: 0.22, lipOpen: 0.3, lipRound: 0.72, glottisOpen: 0.82, voiced: 0, turbulence: 1, zone: "palatal" }),
+        JH: bp({ label: "Voiced Affricate", jawOpen: 0.18, tongueHeight: 0.86, tongueFront: 0.72, tongueTipLift: 0.84, tongueCurl: 0.22, lipOpen: 0.3, lipRound: 0.7, glottisOpen: 0.16, voiced: 0.92, turbulence: 0.82, zone: "palatal" }),
+        P: bp({ label: "Bilabial Stop", jawOpen: 0.06, lipOpen: 0, lipClose: 1, glottisOpen: 0.84, voiced: 0, turbulence: 0.92, zone: "lips" }),
+        B: bp({ label: "Voiced Bilabial Stop", jawOpen: 0.06, lipOpen: 0, lipClose: 1, glottisOpen: 0.12, voiced: 0.95, turbulence: 0.68, zone: "lips" }),
+        T: bp({ label: "Alveolar Stop", jawOpen: 0.2, tongueHeight: 0.78, tongueFront: 0.82, tongueTipLift: 1, lipOpen: 0.28, glottisOpen: 0.82, voiced: 0, turbulence: 0.9, zone: "alveolar" }),
+        D: bp({ label: "Voiced Alveolar Stop", jawOpen: 0.2, tongueHeight: 0.78, tongueFront: 0.82, tongueTipLift: 1, lipOpen: 0.28, glottisOpen: 0.12, voiced: 0.95, turbulence: 0.62, zone: "alveolar" }),
+        K: bp({ label: "Velar Stop", jawOpen: 0.32, tongueHeight: 0.98, tongueFront: 0.14, lipOpen: 0.36, glottisOpen: 0.84, voiced: 0, turbulence: 0.88, zone: "velar" }),
+        G: bp({ label: "Voiced Velar Stop", jawOpen: 0.32, tongueHeight: 0.98, tongueFront: 0.14, lipOpen: 0.36, glottisOpen: 0.12, voiced: 0.95, turbulence: 0.62, zone: "velar" })
+      };
+
+      const samplePose = (st) => {
+        if (!st.phonemes || !st.phonemes.length || (!st.isPlaying && st.playheadTime === 0)) return REST;
+        const t = st.playheadTime;
+        const ph = st.phonemes.find(p => t >= p.startSeconds && t <= p.endSeconds);
+        if (!ph || ph.kind === "silence") return REST;
+        const key = (ph.symbol || "").toUpperCase().replace(/[0-2]$/, "");
+        const p = POSES[key];
+        if (!p) return REST;
+        const u = Math.max(0, Math.min(1, (t - ph.startSeconds) / Math.max(0.001, ph.endSeconds - ph.startSeconds)));
+        const out = Object.assign({ symbol: key }, p);
+        if ((key === "P" || key === "B") && u >= 0.48) {
+          out.lipClose = Math.max(0.05, 1 - (u - 0.48) * 3.2);
+          out.lipOpen = Math.min(0.42, (u - 0.48) * 1.4);
+          out.jawOpen = 0.28;
+        }
+        return out;
+      };
+
+      const mount = document.getElementById("tract-mount");
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(Math.max(260, mount.clientWidth), Math.max(300, mount.clientHeight));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      mount.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color("#070b12");
+      scene.fog = new THREE.Fog("#070b12", 7.5, 16);
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+
+      scene.add(new THREE.HemisphereLight("#b8d8f8", "#102430", 0.95));
+      const key = new THREE.DirectionalLight("#eaf4ff", 1.85); key.position.set(3.4, 3.8, 4.2); scene.add(key);
+      const rim = new THREE.DirectionalLight("#38bdf8", 0.95); rim.position.set(-3.2, 1.8, -2.5); scene.add(rim);
+      const lGlow = new THREE.PointLight("#2dd4bf", 1.4, 3.6, 1.8); lGlow.position.set(-0.52, -0.98, 0.35); scene.add(lGlow);
+      const oFill = new THREE.PointLight("#e2f2ff", 0.85, 3.5, 1.6); oFill.position.set(1.65, 0.25, 1.25); scene.add(oFill);
+
+      const grid = new THREE.GridHelper(3.4, 12, "#1d3347", "#0f1a28");
+      grid.position.set(-0.18, -1.91, 0);
+      scene.add(grid);
+
+      const root = new THREE.Group();
+      root.position.set(0, 0.08, 0);
+      scene.add(root);
+
+      const camera = new THREE.PerspectiveCamera(34, mount.clientWidth / Math.max(300, mount.clientHeight), 0.1, 40);
+      camera.position.set(...CAM_PRESETS.side.pos);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(...CAM_PRESETS.side.target);
+      controls.enableDamping = true;
+      controls.enablePan = false;
+      controls.minDistance = 1.35;
+      controls.maxDistance = 8.2;
+      controls.update();
+
+      const camGoal = { pos: new THREE.Vector3(...CAM_PRESETS.side.pos), target: new THREE.Vector3(...CAM_PRESETS.side.target), active: false };
+      controls.addEventListener("start", () => { camGoal.active = false; });
+
+      document.querySelectorAll("[data-cam]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.cam;
+          const p = CAM_PRESETS[id] || CAM_PRESETS.side;
+          camGoal.pos.set(...p.pos); camGoal.target.set(...p.target); camGoal.active = true;
+          document.querySelectorAll(".cams [data-cam]").forEach(b => b.classList.toggle("active", b.dataset.cam === id));
+        });
+      });
+
+      const shellMat = new THREE.MeshPhysicalMaterial({ color: "#5b8fb9", emissive: "#0b1d2e", emissiveIntensity: 0.45, roughness: 0.28, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+      const airwayMat = new THREE.MeshPhysicalMaterial({ color: "#0d2c3a", emissive: "#083344", emissiveIntensity: 0.55, roughness: 0.35, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
+      const cartMat = new THREE.MeshStandardMaterial({ color: "#94a3b8", roughness: 0.42, metalness: 0.22, transparent: true, opacity: 0.52 });
+      const palateMat = new THREE.MeshStandardMaterial({ color: "#9baec2", roughness: 0.48, transparent: true, opacity: 0.78 });
+      const velumMat = new THREE.MeshStandardMaterial({ color: "#c97b8a", roughness: 0.42, transparent: true, opacity: 0.88 });
+      const tongueMat = new THREE.MeshPhysicalMaterial({ color: "#d46b7d", emissive: "#260c16", emissiveIntensity: 0.5, roughness: 0.34, clearcoat: 0.42, side: THREE.DoubleSide });
+      const lipMat = new THREE.MeshPhysicalMaterial({ color: "#c85c72", emissive: "#2b0b14", emissiveIntensity: 0.45, roughness: 0.3, clearcoat: 0.45, side: THREE.DoubleSide });
+      const teethMat = new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.24 });
+      const jawMat = new THREE.MeshStandardMaterial({ color: "#64748b", roughness: 0.4, transparent: true, opacity: 0.48, depthWrite: false });
+      const foldMat = new THREE.MeshPhysicalMaterial({ color: "#e2f2f0", emissive: "#2dd4bf", emissiveIntensity: 0.45, roughness: 0.22, clearcoat: 0.5 });
+
+      // Translucent head silhouette cutaway
+      const hs = new THREE.Shape();
+      hs.moveTo(-0.08, -1.86); hs.lineTo(-0.08, -1.16);
+      hs.bezierCurveTo(0.08, -0.78, 0.46, -0.68, 0.88, -0.58);
+      hs.bezierCurveTo(1.14, -0.54, 1.24, -0.44, 1.21, -0.32);
+      hs.bezierCurveTo(1.18, -0.22, 1.22, -0.14, 1.18, -0.04);
+      hs.lineTo(1.05, 0.05); hs.lineTo(1.19, 0.19);
+      hs.bezierCurveTo(1.22, 0.29, 1.15, 0.37, 1.13, 0.44);
+      hs.bezierCurveTo(1.34, 0.49, 1.48, 0.56, 1.43, 0.68);
+      hs.bezierCurveTo(1.32, 0.86, 1.16, 1.06, 1.14, 1.24);
+      hs.bezierCurveTo(1.12, 1.56, 0.84, 1.84, 0.36, 1.92);
+      hs.bezierCurveTo(-0.34, 2.02, -1.06, 1.72, -1.28, 1.12);
+      hs.bezierCurveTo(-1.46, 0.62, -1.42, 0.02, -1.18, -0.48);
+      hs.bezierCurveTo(-1.04, -0.82, -1.02, -1.32, -1.04, -1.86);
+      hs.closePath();
+      const sGeo = new THREE.ExtrudeGeometry(hs, { depth: 0.62, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.1, bevelSegments: 4, curveSegments: 24 });
+      sGeo.translate(0, 0, -0.74);
+      const headMesh = new THREE.Mesh(sGeo, shellMat); headMesh.renderOrder = 1; root.add(headMesh);
+      const pts = hs.getPoints(96).map(p => new THREE.Vector3(p.x, p.y, 0.02)); pts.push(pts[0].clone());
+      root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.42 })));
+
+      // Nasal cavity
+      const ns = new THREE.Shape();
+      ns.moveTo(-0.74, 0.36); ns.bezierCurveTo(-0.76, 0.72, -0.54, 1.06, -0.1, 1.12);
+      ns.bezierCurveTo(0.42, 1.18, 0.9, 0.94, 1.08, 0.62); ns.lineTo(1.06, 0.52);
+      ns.bezierCurveTo(0.76, 0.52, 0.25, 0.52, -0.1, 0.52); ns.bezierCurveTo(-0.36, 0.52, -0.56, 0.44, -0.74, 0.36);
+      const nGeo = new THREE.ExtrudeGeometry(ns, { depth: 0.48, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2 });
+      nGeo.translate(0, 0, -0.26);
+      root.add(new THREE.Mesh(nGeo, airwayMat));
+      const nLineMat = new THREE.LineBasicMaterial({ color: "#2dd4bf", transparent: true, opacity: 0.28 });
+      root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ns.getPoints(44).map(p => new THREE.Vector3(p.x, p.y, 0.04))), nLineMat));
+
+      // Trachea & larynx + vibrating vocal folds
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.96, 20, 1, true, Math.PI * 0.2, Math.PI * 1.45), airwayMat);
+      tr.position.set(-0.52, -1.36, 0); tr.rotation.y = Math.PI * 0.58; root.add(tr);
+      const cGeo = new THREE.TorusGeometry(0.265, 0.022, 8, 24, Math.PI * 1.32);
+      for (let i = 0; i < 6; i++) {
+        const ring = new THREE.Mesh(cGeo, cartMat);
+        ring.rotation.x = Math.PI / 2; ring.rotation.z = Math.PI * 0.72;
+        ring.position.set(-0.52, -1.72 + i * 0.115, 0); root.add(ring);
+      }
+      const lx = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.27, 0.36, 24, 1, true, Math.PI * 0.26, Math.PI * 1.32), cartMat);
+      lx.position.set(-0.52, -1.0, 0); lx.rotation.y = Math.PI * 0.62; root.add(lx);
+      const foldGeo = new THREE.CapsuleGeometry(0.055, 0.28, 6, 12); foldGeo.rotateZ(Math.PI / 2);
+      const lFold = new THREE.Mesh(foldGeo, foldMat); lFold.scale.set(1, 0.72, 1.32); lFold.position.set(-0.52, -1.02, -0.09); root.add(lFold);
+      const rFold = new THREE.Mesh(foldGeo, foldMat); rFold.scale.set(1, 0.72, 1.32); rFold.position.set(-0.52, -1.02, 0.09); root.add(rFold);
+
+      // Hard palate & hinged velum
+      const ps = new THREE.Shape();
+      ps.moveTo(-0.04, 0.43); ps.bezierCurveTo(0.24, 0.56, 0.62, 0.56, 0.88, 0.42);
+      ps.lineTo(0.92, 0.3); ps.bezierCurveTo(0.76, 0.3, 0.68, 0.38, 0.5, 0.42);
+      ps.bezierCurveTo(0.3, 0.45, 0.08, 0.43, -0.04, 0.37); ps.closePath();
+      const palateGeo = new THREE.ExtrudeGeometry(ps, { depth: 0.48, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2 });
+      palateGeo.translate(0, 0, -0.34); root.add(new THREE.Mesh(palateGeo, palateMat));
+
+      const velumPivot = new THREE.Group(); velumPivot.position.set(-0.03, 0.41, -0.06);
+      const vs = new THREE.Shape();
+      vs.moveTo(0.02, 0.03); vs.bezierCurveTo(-0.22, 0.07, -0.46, 0.09, -0.62, 0.06);
+      vs.bezierCurveTo(-0.68, 0.04, -0.69, -0.02, -0.62, -0.04); vs.bezierCurveTo(-0.42, -0.02, -0.2, -0.04, 0.02, -0.05); vs.closePath();
+      const vGeo = new THREE.ExtrudeGeometry(vs, { depth: 0.44, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 2 });
+      vGeo.translate(0, 0, -0.26); velumPivot.add(new THREE.Mesh(vGeo, velumMat));
+      const uv = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), velumMat); uv.position.set(-0.64, 0, -0.04); velumPivot.add(uv);
+      root.add(velumPivot);
+
+      // Teeth arches & hinged jaw
+      const addTeeth = (parent, isUpper, oy = 0, ox = 0) => {
+        const g = new THREE.BoxGeometry(0.085, 0.115, 0.075);
+        for (let i = 0; i < 9; i++) {
+          const t = (i / 8) * 2 - 1, ang = t * 1.12;
+          const m = new THREE.Mesh(g, teethMat);
+          m.position.set(Math.cos(ang) * 0.28 + 0.58 + ox, (isUpper ? 0.21 : -0.09) + oy, Math.sin(ang) * 0.33);
+          m.rotation.y = -ang;
+          const sc = 1 - Math.abs(t) * 0.24;
+          m.scale.set(0.75 + sc * 0.2, sc, 0.82 + sc * 0.18);
+          parent.add(m);
+        }
+      };
+      addTeeth(root, true);
+
+      const jawPivot = new THREE.Group(); jawPivot.position.set(-0.34, 0.06, 0); root.add(jawPivot);
+      const js = new THREE.Shape();
+      js.moveTo(0.06, -0.14); js.bezierCurveTo(0.32, -0.46, 0.86, -0.62, 1.38, -0.48);
+      js.bezierCurveTo(1.48, -0.44, 1.48, -0.26, 1.34, -0.22); js.bezierCurveTo(0.92, -0.34, 0.46, -0.28, 0.14, -0.04); js.closePath();
+      const jGeo = new THREE.ExtrudeGeometry(js, { depth: 0.56, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2 });
+      jGeo.translate(0, 0, -0.38); jawPivot.add(new THREE.Mesh(jGeo, jawMat));
+      addTeeth(jawPivot, false, -0.06, 0.34);
+
+      // Deformable grid helper for solid tongue & rounded lips
+      const makeGrid = (uN, vN) => {
+        const pos = new Float32Array((uN + 1) * (vN + 1) * 3), idx = [];
+        for (let i = 0; i < uN; i++) for (let j = 0; j < vN; j++) {
+          const a = i * (vN + 1) + j, b = a + vN + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+        return g;
+      };
+      const TU = 22, TV = 12, LU = 18, LV = 10;
+      const tGeo = makeGrid(TU, TV); const tongue = new THREE.Mesh(tGeo, tongueMat); tongue.renderOrder = 4; root.add(tongue);
+      const uLipGeo = makeGrid(LU, LV); const uLip = new THREE.Mesh(uLipGeo, lipMat); uLip.renderOrder = 5; root.add(uLip);
+      const lLipGeo = makeGrid(LU, LV); const lLip = new THREE.Mesh(lLipGeo, lipMat); lLip.renderOrder = 5; root.add(lLip);
+
+      // Constriction glow halo
+      const haloMat = new THREE.MeshBasicMaterial({ color: "#f59e0b", transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), haloMat); halo.renderOrder = 6; root.add(halo);
+
+      // Glowing airflow particles
+      const PC = 300;
+      const pPos = new Float32Array(PC * 3), pCol = new Float32Array(PC * 3);
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+      pGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
+      const spC = document.createElement("canvas"); spC.width = 64; spC.height = 64;
+      const sctx = spC.getContext("2d");
+      const sg = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      sg.addColorStop(0, "rgba(255,255,255,1)"); sg.addColorStop(0.35, "rgba(180,255,245,0.85)"); sg.addColorStop(1, "rgba(45,212,191,0)");
+      sctx.fillStyle = sg; sctx.fillRect(0, 0, 64, 64);
+      const pMat = new THREE.PointsMaterial({ size: 0.105, map: new THREE.CanvasTexture(spC), vertexColors: true, transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending });
+      root.add(new THREE.Points(pGeo, pMat));
+
+      const parts = Array.from({ length: PC }, (_, i) => ({
+        t: i / PC, lane: Math.sin(i * 12.9) * 0.9, rad: Math.cos(i * 39.3) * 0.9,
+        nasal: (i % 7 === 0), ph: i * 1.7, spd: 0.8 + (i % 5) * 0.1
+      }));
+
+      const cur = Object.assign({}, REST);
+      const cBase = new THREE.Color("#2dd4bf"), cHe = new THREE.Color("#d4f7ff"), cTurb = new THREE.Color("#f59e0b"), cMix = new THREE.Color();
+      const haloPos = new THREE.Vector3(0.7, 0.3, 0), haloTarget = new THREE.Vector3();
+      let lastTs = performance.now(), elapsed = 0, glPhase = 0;
+
+      const ro = new ResizeObserver(() => {
+        const w = Math.max(240, mount.clientWidth), h = Math.max(260, mount.clientHeight);
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+      });
+      ro.observe(mount);
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now; elapsed += dt;
+        const st = window.__ABEL_STATE;
+        const target = samplePose(st);
+        const a = 1 - Math.exp(-(st.isPlaying ? 24 : 14) * dt);
+        for (const k of ["jawOpen","tongueHeight","tongueFront","tongueTipLift","tongueCurl","lipOpen","lipRound","lipClose","velumOpen","glottisOpen","voiced","turbulence"]) {
+          cur[k] += (target[k] - cur[k]) * a;
+        }
+        cur.symbol = target.symbol; cur.label = target.label; cur.zone = target.zone;
+
+        // UI badge sync
+        document.getElementById("tract-sym").textContent = cur.symbol === "rest" ? "Rest" : "/" + cur.symbol + "/";
+        document.getElementById("tract-label").textContent = cur.label;
+        document.getElementById("tract-flow").textContent = "Airflow " + (st.air.airflowVelocityMs || 0).toFixed(1) + " m/s";
+        const heRow = document.getElementById("tract-he-row");
+        heRow.hidden = st.heliumFraction <= 0.05;
+        if (!heRow.hidden) document.getElementById("tract-he").textContent = "He " + Math.round(st.heliumFraction * 100) + "%";
+        const isJet = cur.turbulence > 0.28 && cur.zone !== "none";
+        document.getElementById("tract-mode").textContent = isJet ? "Jet: " + cur.zone : (cur.velumOpen > 0.25 ? "Nasal port open" : "Laminar oral flow");
+        document.getElementById("tract-mode-dot").className = "dot " + (isJet ? "amber" : (cur.velumOpen > 0.25 ? "cyan" : ""));
+
+        const ts = Math.max(0.84, Math.min(1.18, (st.vocalTractLengthM || 0.168) / 0.168));
+        root.scale.set(ts, 0.92 + (ts - 1) * 0.7 + 0.08, ts);
+        jawPivot.rotation.z = -cur.jawOpen * 0.36;
+        velumPivot.rotation.z = cur.velumOpen * 0.62;
+        nLineMat.opacity = 0.22 + cur.velumOpen * 0.65;
+
+        glPhase += dt * Math.max(18, Math.min(60, (st.fundamentalHz || 122) * 0.22));
+        const vib = Math.sin(glPhase * Math.PI * 2) * cur.voiced * (st.isPlaying ? 0.028 : 0.01);
+        const abd = 0.042 + cur.glottisOpen * 0.095 + Math.abs(vib) * 0.6;
+        lFold.position.z = -abd; rFold.position.z = abd;
+        foldMat.emissiveIntensity = (st.isPlaying ? 0.25 : 0.3) + cur.voiced * (st.isPlaying ? 1.4 : 0.55);
+
+        // Deform solid tongue
+        const tArr = tGeo.attributes.position.array;
+        const hU = 0.22 + cur.tongueFront * 0.56, hA = 0.16 + cur.tongueHeight * 0.4, fY = -0.34 - cur.jawOpen * 0.22;
+        for (let i = 0; i <= TU; i++) {
+          const u = i / TU;
+          const bx = -0.52 + u * 1.32 + cur.tongueFront * Math.sin(u * Math.PI) * 0.12;
+          let dY = -0.26 + Math.sin(Math.min(1, u * 1.06) * Math.PI) * 0.28 - cur.jawOpen * (0.08 + u * 0.26);
+          dY += Math.exp(-Math.pow((u - hU) / 0.28, 2)) * hA;
+          if (u > 0.62) { const tw = Math.pow((u - 0.62) / 0.38, 1.4); dY += cur.tongueTipLift * tw * 0.42 + cur.tongueCurl * tw * 0.18; }
+          const ceil = bx < 0 ? 0.34 : (bx < 0.66 ? 0.39 + Math.sin(bx / 0.66 * Math.PI) * 0.05 : 0.3 - (bx - 0.66) * 0.22);
+          const topY = Math.min(ceil, dY);
+          const flY = u < 0.2 ? fY - (0.2 - u) * 0.9 : (u < 0.76 ? fY + (u - 0.2) * 0.12 : Math.min(topY - 0.05, fY + 0.07 + (u - 0.76) / 0.24 * 0.14));
+          const midY = (topY + flY) * 0.5, hh = Math.max(0.015, (topY - flY) * 0.5);
+          const ec = Math.sin(u * Math.PI), wd = (0.01 + 0.29 * Math.pow(ec, 0.55)) * (1 - u * 0.18);
+          const chh = hh * (0.25 + 0.75 * Math.pow(ec, 0.32));
+          for (let j = 0; j <= TV; j++) {
+            const th = (j / TV) * Math.PI * 2, idx = (i * (TV + 1) + j) * 3;
+            tArr[idx] = bx + (u > 0.72 ? -cur.tongueCurl * ((u - 0.72) / 0.28) * 0.12 : 0);
+            tArr[idx + 1] = midY + Math.cos(th) * chh;
+            tArr[idx + 2] = Math.sin(th) * wd - 0.04;
+          }
+        }
+        tGeo.attributes.position.needsUpdate = true; tGeo.computeVertexNormals();
+
+        // Deform rounded/closing lips
+        const lipGap = (1 - cur.lipClose * 0.96) * (0.025 + cur.lipOpen * 0.26 + cur.jawOpen * 0.11);
+        const lipCY = 0.06 - cur.jawOpen * 0.12;
+        const defLip = (geo, isUp) => {
+          const arr = geo.attributes.position.array;
+          const prot = cur.lipRound * 0.12, hw = 0.39 - cur.lipRound * 0.14;
+          const tuck = (!isUp && cur.zone === "labiodental") ? -0.09 : 0;
+          for (let i = 0; i <= LU; i++) {
+            const t = (i / LU) * 2 - 1, cp = Math.max(0, 1 - Math.pow(Math.abs(t), 1.8));
+            const cx = 1.0 + prot * cp - t * t * (0.31 + cur.lipRound * 0.06) + tuck * cp;
+            const cy = lipCY + (isUp ? 1 : -1) * (lipGap * 0.56 * cp + 0.02) + (isUp ? 0.026 : -0.018) * cp;
+            const rad = 0.008 + 0.072 * Math.pow(cp, 0.72);
+            for (let j = 0; j <= LV; j++) {
+              const th = (j / LV) * Math.PI * 2, idx = (i * (LV + 1) + j) * 3;
+              arr[idx] = cx + Math.cos(th) * rad * 1.1;
+              arr[idx + 1] = cy + Math.sin(th) * rad * 0.94;
+              arr[idx + 2] = t * hw;
+            }
+          }
+          geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+        };
+        defLip(uLipGeo, true); defLip(lLipGeo, false);
+
+        // Constriction halo
+        const zp = ZONE_POS[cur.zone] || ZONE_POS.none;
+        haloTarget.set(zp[0], zp[1], zp[2]); haloPos.lerp(haloTarget, Math.min(1, dt * 12));
+        halo.position.copy(haloPos);
+        haloMat.opacity += ((isJet ? (cur.turbulence - 0.2) * 0.5 : 0) - haloMat.opacity) * Math.min(1, dt * 10);
+
+        // Physics-driven particles
+        const vScale = Math.max(0.2, Math.min(2.2, (st.air.airflowVelocityMs || 36) / 36)) * (st.isPlaying ? 1 : 0.42);
+        const heB = Math.max(0, Math.min(1, st.heliumFraction / 0.65));
+        for (let i = 0; i < PC; i++) {
+          const p = parts[i];
+          p.t += dt * 0.46 * vScale * p.spd;
+          if (p.t > 1) { p.t -= 1; p.nasal = Math.random() < (0.06 + cur.velumOpen * 0.68); }
+          const nRoute = p.nasal && cur.velumOpen > 0.18;
+          let x, y, z;
+          if (p.t < 0.28) { const s = p.t / 0.28; x = -0.52 + p.rad * 0.08; y = -1.78 + s * 0.84; z = p.lane * 0.11; }
+          else if (p.t < 0.54) { const s = (p.t - 0.28) / 0.26; x = -0.52 - Math.sin(s * Math.PI * 0.8) * 0.12 + p.rad * 0.08; y = -0.94 + s * 1.14; z = p.lane * 0.12; }
+          else {
+            const s = (p.t - 0.54) / 0.46;
+            if (nRoute) { x = -0.58 + s * 1.98; y = s < 0.72 ? 0.22 + Math.sin(s / 0.72 * Math.PI) * 0.68 : 0.66 - (s - 0.72) * 0.92; z = p.lane * 0.13; }
+            else if (s < 0.68) { const o = s / 0.68; x = -0.56 + o * 1.64; y = 0.22 + Math.sin(o * Math.PI) * 0.2 - cur.jawOpen * 0.1 * o + p.rad * 0.07; z = p.lane * 0.13; }
+            else { const e = (s - 0.68) / 0.32; x = 1.08 + e * 0.92; y = lipCY + p.rad * (0.08 + cur.turbulence * 0.22 + e * 0.25); z = p.lane * (0.13 + e * 0.18); }
+          }
+          const jitter = cur.turbulence * 0.06 * (st.isPlaying ? 1 : 0.4);
+          pPos[i * 3] = x + Math.sin(elapsed * 16 + p.ph) * jitter;
+          pPos[i * 3 + 1] = y + Math.cos(elapsed * 19 + p.ph) * jitter;
+          pPos[i * 3 + 2] = z;
+          cMix.copy(cBase).lerp(cHe, heB * 0.72).lerp(cTurb, cur.turbulence * (p.t > 0.55 ? 0.7 : 0.15));
+          const br = Math.min(1, p.t / 0.1) * Math.min(1, (1 - p.t) / 0.14);
+          pCol[i * 3] = cMix.r * br; pCol[i * 3 + 1] = cMix.g * br; pCol[i * 3 + 2] = cMix.b * br;
+        }
+        pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+
+        if (camGoal.active) {
+          const ca = 1 - Math.exp(-8 * dt);
+          camera.position.lerp(camGoal.pos, ca); controls.target.lerp(camGoal.target, ca);
+          if (camera.position.distanceTo(camGoal.pos) < 0.015) camGoal.active = false;
+        }
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(tick);
+    } catch (err) {
+      if (fallbackEl) fallbackEl.hidden = false;
+    }
   </script>
 </body>
 </html>
