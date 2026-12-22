@@ -3,430 +3,139 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101522">
-  <title>ABEL Speech Lab</title>
+  <title>ABEL Speech Lab (WASM)</title>
   <style>
-    :root {
-      color-scheme: dark;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #101522;
-      color: #eef2ff;
-      font-synthesis: none;
-    }
-
-    select {
-      width: 100%;
-      min-height: 42px;
-      padding: 8px 12px;
-      border: 1px solid #455b64;
-      border-radius: 9px;
-      background: #111a23;
-      color: #f1f5f9;
-      font: inherit;
-    }
-
+    :root { color-scheme: dark; font-family: "IBM Plex Sans", system-ui, sans-serif; background: #080b12; color: #e2e8f0; }
     * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-width: 320px;
-      background:
-        radial-gradient(ellipse at 10% 0%, #243047 0, transparent 38rem),
-        #101522;
-    }
-
-    .page {
-      width: min(1120px, calc(100% - 36px));
-      margin: 0 auto;
-      padding: 64px 0 72px;
-    }
-
-    .eyebrow {
-      color: #73e0c1;
-      font-size: 0.75rem;
-      font-weight: 750;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-    }
-
-    h1 {
-      margin: 12px 0;
-      font-size: clamp(2.4rem, 7vw, 4.7rem);
-      letter-spacing: -0.065em;
-      line-height: 0.98;
-    }
-
-    .intro {
-      max-width: 720px;
-      color: #b7c1d6;
-      font-size: 1.08rem;
-      line-height: 1.65;
-    }
-
-    .notice {
-      margin: 24px 0 34px;
-      padding: 15px 18px;
-      border: 1px solid #554b32;
-      border-radius: 12px;
-      background: #28251c;
-      color: #e7d8b7;
-      line-height: 1.5;
-    }
-
-    .notice strong { color: #ffe4a3; }
-
-    .panel {
-      margin: 28px 0 42px;
-      padding: 22px;
-      border: 1px solid #36564f;
-      border-radius: 16px;
-      background: linear-gradient(145deg, #1a2c31, #17212c);
-      box-shadow: 0 16px 40px #00000024;
-    }
-
-    .panel h2, .section-heading h2 {
-      margin: 0;
-      font-size: 1.35rem;
-      letter-spacing: -0.025em;
-    }
-
-    .panel p {
-      margin: 8px 0 16px;
-      color: #b7c8ce;
-      line-height: 1.5;
-    }
-
-    label {
-      display: block;
-      margin-bottom: 7px;
-      color: #dce9e7;
-      font-size: 0.9rem;
-      font-weight: 650;
-    }
-
-    textarea {
-      display: block;
-      width: 100%;
-      min-height: 104px;
-      resize: vertical;
-      padding: 12px 14px;
-      border: 1px solid #455b64;
-      border-radius: 10px;
-      outline: none;
-      background: #111a23;
-      color: #f1f5f9;
-      font: inherit;
-      line-height: 1.5;
-    }
-
-    textarea:focus { border-color: #73e0c1; }
-
-    .form-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      margin-top: 12px;
-    }
-
-    button {
-      min-height: 42px;
-      padding: 0 17px;
-      border: 0;
-      border-radius: 9px;
-      background: #73e0c1;
-      color: #10211e;
-      font: inherit;
-      font-weight: 750;
-      cursor: pointer;
-    }
-
-    button:hover { background: #9af0d7; }
-    button:disabled { cursor: wait; opacity: 0.65; }
-
-    .hint, #custom-status {
-      color: #9badb4;
-      font-size: 0.86rem;
-    }
-
-    #custom-status { min-height: 1.3em; margin: 12px 0 0; }
-
-    .custom-result {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 14px;
-      margin-top: 12px;
-    }
-
-    .custom-result audio { width: 100%; }
-    .download {
-      color: #8de5cb;
-      font-size: 0.9rem;
-      font-weight: 700;
-    }
-
-    [hidden] { display: none !important; }
-
-    .section-heading {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 16px;
-      margin-bottom: 16px;
-    }
-
-    .count { color: #8d9ab2; font-size: 0.9rem; }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
-      gap: 14px;
-    }
-
-    .card {
-      min-width: 0;
-      padding: 20px;
-      border: 1px solid #2b3549;
-      border-radius: 15px;
-      background: linear-gradient(145deg, #1a2232, #151c2a);
-      box-shadow: 0 12px 32px #00000020;
-    }
-
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 15px;
-    }
-
-    .card h3 { margin: 0; font-size: 1rem; }
-
-    .tag {
-      flex: 0 0 auto;
-      padding: 4px 8px;
-      border: 1px solid #36564f;
-      border-radius: 999px;
-      color: #8de5cb;
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    .tag.fallback {
-      border-color: #5a4a39;
-      color: #e8c58f;
-    }
-
-    blockquote {
-      min-height: 54px;
-      margin: 0 0 16px;
-      color: #f0f3fb;
-      font-size: 1.13rem;
-      line-height: 1.45;
-    }
-
-    audio {
-      display: block;
-      width: 100%;
-      height: 40px;
-      accent-color: #73e0c1;
-    }
-
-    footer {
-      margin-top: 36px;
-      color: #8996ae;
-      font-size: 0.9rem;
-      line-height: 1.6;
-    }
-
-    code {
-      padding: 2px 5px;
-      border-radius: 5px;
-      background: #252e40;
-      color: #d7e3ff;
-    }
-
-    @media (max-width: 540px) {
-      .page { padding-top: 38px; }
-      .custom-result { grid-template-columns: 1fr; }
-      .download { justify-self: start; }
-    }
+    body { margin: 0; padding: 32px 18px 64px; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 2rem; letter-spacing: -0.03em; }
+    .sub { color: #94a3b8; margin: 0 0 24px; }
+    .layout { display: grid; grid-template-columns: 320px 1fr; gap: 18px; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+    .panel { background: #0f141f; border: 1px solid #1e293b; border-radius: 6px; padding: 18px; }
+    label { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin: 12px 0 5px; }
+    textarea, select { width: 100%; background: #080b12; border: 1px solid #1e293b; color: #f1f5f9; border-radius: 4px; padding: 10px; font: inherit; }
+    textarea { min-height: 92px; resize: vertical; }
+    input[type="range"] { width: 100%; accent-color: #2dd4bf; }
+    button { background: #2dd4bf; color: #042f2e; border: 0; border-radius: 4px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+    button.ghost { background: #141b29; color: #cbd5e1; border: 1px solid #1e293b; font-weight: 500; font-size: 12px; padding: 6px 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+    canvas { width: 100%; height: 110px; background: #080b12; border: 1px solid #1e293b; border-radius: 4px; margin-top: 14px; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+    .metric { background: #080b12; border: 1px solid #1e293b; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+    .metric b { display: block; font-size: 15px; color: #2dd4bf; margin-top: 3px; }
+    audio { width: 100%; margin-top: 12px; }
   </style>
 </head>
 <body>
-  <main class="page">
-    <div class="eyebrow">ABEL · C++ physical speech experiment</div>
-    <h1>Speech Lab</h1>
-    <p class="intro">
-      Listen to ABEL’s speech attempts—or enter your own text and make a new
-      sound with the C++ synthesizer compiled to WebAssembly.
-    </p>
-
-    <aside class="notice">
-      <strong>Expect experiments, not polished speech.</strong>
-      Common words use hand-written pronunciations; other words use rough
-      spelling rules. The voice may sound robotic or unclear.
-    </aside>
-
-    <section class="panel" aria-labelledby="custom-heading">
-      <h2 id="custom-heading">Make ABEL speak your text</h2>
-      <p>Your text is processed in this browser by ABEL’s C++ WebAssembly module.</p>
-      <form id="custom-form">
-        <label for="custom-text">Text to synthesize</label>
-        <textarea id="custom-text" maxlength="500" required
-          placeholder="Type a short phrase, then generate its sound…"></textarea>
-        <label for="voice-select" style="margin-top: 13px">Voice preset</label>
-        <select id="voice-select">
-          <option value="abel">ABEL · lower, deeper voice</option>
-          <option value="abigail">Abigail · higher, brighter voice</option>
+  <div class="wrap">
+    <h1>ABEL Speech Lab</h1>
+    <p class="sub">Cascade formant physical synthesizer running natively via WebAssembly.</p>
+    <div class="layout">
+      <aside class="panel">
+        <label for="voice">Voice Preset</label>
+        <select id="voice">
+          <option value="abel">ABEL (Classic Robotic Tenor)</option>
+          <option value="abigail">Abigail (Brighter Robotic)</option>
+          <option value="baritone">Baritone (Deep Chest)</option>
+          <option value="tenor">Tenor (Warm Articulated)</option>
+          <option value="soprano">Soprano (Agile High)</option>
+          <option value="robot_classic">Classic 80s Machine</option>
         </select>
-        <div class="form-row">
-          <button id="generate-button" type="submit">Generate sound</button>
-          <span class="hint">Up to 500 characters · generated audio stays in your browser</span>
+        <label>Speech Rate <span id="v-rate">1.00x</span></label><input id="rate" type="range" min="0.5" max="2.0" step="0.05" value="1.0">
+        <label>Roboticity <span id="v-rob">0.72</span></label><input id="robotic" type="range" min="0" max="1" step="0.02" value="0.72">
+        <label>Articulation <span id="v-art">0.78</span></label><input id="articulation" type="range" min="0" max="1" step="0.02" value="0.78">
+        <label>Helium Fraction <span id="v-he">0%</span></label><input id="helium" type="range" min="0" max="0.8" step="0.05" value="0">
+        <label>Temperature <span id="v-temp">22 °C</span></label><input id="temp" type="range" min="-20" max="50" step="1" value="22">
+        <label>Headwind <span id="v-wind">0 m/s</span></label><input id="wind" type="range" min="0" max="35" step="1" value="0">
+        <label>Room Reverb <span id="v-rev">0.06</span></label><input id="reverb" type="range" min="0" max="0.35" step="0.01" value="0.06">
+      </aside>
+      <main class="panel">
+        <label for="text">Text or /ARPABET/ sequence</label>
+        <textarea id="text">She sells seashells by the seashore.</textarea>
+        <div class="row">
+          <button id="go">Synthesize Speech</button>
+          <button class="ghost" data-p="Peter Piper picked a peck of pickled peppers.">Peter Piper</button>
+          <button class="ghost" data-p="How much wood would a woodchuck chuck if a woodchuck could chuck wood?">Woodchuck</button>
+          <button class="ghost" data-p="Red lorry, yellow lorry, red lorry, yellow lorry.">Red Lorry</button>
+          <a id="dl" style="color:#2dd4bf;font-size:13px;margin-left:auto" download="abel.wav" hidden>Download WAV</a>
         </div>
-      </form>
-      <p id="custom-status" role="status" aria-live="polite">Loading ABEL’s C++ sound engine…</p>
-      <div id="custom-result" class="custom-result" hidden>
-        <audio id="custom-audio" controls></audio>
-        <a id="download-audio" class="download" download="abel-custom-speech.wav">Download WAV</a>
-      </div>
-    </section>
-
-    <section aria-labelledby="samples-heading">
-      <div class="section-heading">
-        <h2 id="samples-heading">Speech attempts</h2>
-        <span id="example-count" class="count">Loading examples…</span>
-      </div>
-      <div id="example-grid" class="grid" aria-live="polite"></div>
-    </section>
-
-    <footer>
-      The examples are generated by the native C++ executable. Custom phrases
-      run locally in your browser through the same synthesizer compiled to
-      WebAssembly.
-    </footer>
-  </main>
-
+        <p id="status" style="color:#94a3b8;font-size:13px;margin:10px 0 0">Ready.</p>
+        <audio id="player" controls hidden></audio>
+        <canvas id="wave" width="900" height="140"></canvas>
+        <div id="metrics" class="metrics"></div>
+      </main>
+    </div>
+  </div>
   <script src="abel_wasm.js"></script>
   <script>
-    const exampleGrid = document.getElementById("example-grid");
-    const exampleCount = document.getElementById("example-count");
-    const generateButton = document.getElementById("generate-button");
-    const customStatus = document.getElementById("custom-status");
-    const customResult = document.getElementById("custom-result");
-    const customAudio = document.getElementById("custom-audio");
-    const downloadAudio = document.getElementById("download-audio");
-    let enginePromise;
-    let currentAudioUrl;
+    const el = (id) => document.getElementById(id);
+    let modPromise, audioUrl;
+    const sync = () => {
+      el("v-rate").textContent = Number(el("rate").value).toFixed(2) + "x";
+      el("v-rob").textContent = Number(el("robotic").value).toFixed(2);
+      el("v-art").textContent = Number(el("articulation").value).toFixed(2);
+      el("v-he").textContent = Math.round(Number(el("helium").value) * 100) + "%";
+      el("v-temp").textContent = el("temp").value + " °C";
+      el("v-wind").textContent = el("wind").value + " m/s";
+      el("v-rev").textContent = Number(el("reverb").value).toFixed(2);
+    };
+    ["rate","robotic","articulation","helium","temp","wind","reverb"].forEach(id => el(id).addEventListener("input", sync));
+    document.querySelectorAll("[data-p]").forEach(btn => btn.addEventListener("click", () => { el("text").value = btn.dataset.p; }));
 
-    function renderExample(example, index) {
-      const card = document.createElement("article");
-      card.className = "card";
-
-      const top = document.createElement("div");
-      top.className = "card-top";
-      const title = document.createElement("h3");
-      title.textContent = `${String(index + 1).padStart(2, "0")} · ${example.title}`;
-      const tag = document.createElement("span");
-      tag.className = `tag${example.tag === "Fallback" ? " fallback" : ""}`;
-      tag.textContent = example.tag;
-      top.append(title, tag);
-
-      const quote = document.createElement("blockquote");
-      quote.textContent = `“${example.text}”`;
-      const player = document.createElement("audio");
-      player.controls = true;
-      player.preload = "none";
-      player.src = `audio/${encodeURIComponent(example.id)}.wav`;
-      player.setAttribute("aria-label", `Play ${example.title}`);
-      card.append(top, quote, player);
-      return card;
-    }
-
-    fetch("speech_examples.json")
-      .then((response) => {
-        if (!response.ok) throw new Error(`Could not load examples (${response.status})`);
-        return response.json();
-      })
-      .then((examples) => {
-        exampleGrid.replaceChildren(...examples.map(renderExample));
-        exampleCount.textContent = `${examples.length} WAV samples · 44.1 kHz mono`;
-      })
-      .catch((error) => {
-        exampleCount.textContent = "Examples unavailable";
-        customStatus.textContent = error.message;
-      });
-
-    function makeWav(samples, sampleRate) {
-      const bytesPerSample = 2;
-      const buffer = new ArrayBuffer(44 + samples.length * bytesPerSample);
-      const view = new DataView(buffer);
-      const writeText = (offset, text) => {
-        for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
-      };
-      writeText(0, "RIFF");
-      view.setUint32(4, 36 + samples.length * bytesPerSample, true);
-      writeText(8, "WAVE");
-      writeText(12, "fmt ");
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * bytesPerSample, true);
-      view.setUint16(32, bytesPerSample, true);
-      view.setUint16(34, 16, true);
-      writeText(36, "data");
-      view.setUint32(40, samples.length * bytesPerSample, true);
+    function makeWav(samples, sr) {
+      const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
+      const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      w(0,"RIFF"); v.setUint32(4,36+samples.length*2,true); w(8,"WAVE"); w(12,"fmt ");
+      v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+      v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+      w(36,"data"); v.setUint32(40,samples.length*2,true);
       for (let i = 0; i < samples.length; i++) {
-        const sample = Math.max(-1, Math.min(1, samples[i]));
-        view.setInt16(44 + i * bytesPerSample,
-          Math.round(sample * (sample < 0 ? 32768 : 32767)), true);
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        v.setInt16(44 + i * 2, Math.round(s * (s < 0 ? 32768 : 32767)), true);
       }
-      return new Blob([buffer], { type: "audio/wav" });
+      return new Blob([buf], { type: "audio/wav" });
     }
 
-    document.getElementById("custom-form").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const text = document.getElementById("custom-text").value.trim();
-      const voice = document.getElementById("voice-select").value;
-      if (!text) {
-        customStatus.textContent = "Enter some text first.";
-        return;
-      }
-
-      generateButton.disabled = true;
-      customResult.hidden = true;
-      customStatus.textContent = "Generating audio with ABEL’s C++ engine…";
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-
-      let samples;
+    el("go").addEventListener("click", async () => {
       try {
-        if (typeof createAbelModule !== "function") {
-          throw new Error("The C++ WebAssembly engine did not load. Refresh the page and try again.");
+        el("status").textContent = "Synthesizing...";
+        modPromise ??= createAbelModule();
+        const mod = await modPromise;
+        const opt = mod.presetOptions(el("voice").value);
+        opt.speechRate = +el("rate").value;
+        opt.roboticity = +el("robotic").value;
+        opt.articulation = +el("articulation").value;
+        opt.heliumFraction = +el("helium").value;
+        opt.temperatureC = +el("temp").value;
+        opt.ambientWindMs = +el("wind").value;
+        opt.roomReverb = +el("reverb").value;
+        const res = mod.synthesizeDetailed(el("text").value, opt);
+        const samples = new Float32Array(res.audio.size());
+        for (let i = 0; i < samples.length; i++) samples[i] = res.audio.get(i);
+        res.audio.delete(); res.phonemes.delete();
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        audioUrl = URL.createObjectURL(makeWav(samples, 44100));
+        el("player").src = audioUrl; el("player").hidden = false;
+        el("dl").href = audioUrl; el("dl").hidden = false;
+        const c = el("wave").getContext("2d");
+        c.clearRect(0, 0, 900, 140); c.strokeStyle = "#2dd4bf"; c.beginPath();
+        for (let x = 0; x < 900; x++) {
+          const s = samples[Math.floor((x / 900) * samples.length)] || 0;
+          const y = 70 - s * 62;
+          if (x === 0) c.moveTo(x, y); else c.lineTo(x, y);
         }
-        enginePromise ??= createAbelModule();
-        const engine = await enginePromise;
-        samples = engine.synthesizeText(text, voice);
-        const audioData = new Float32Array(samples.size());
-        for (let i = 0; i < audioData.length; i++) audioData[i] = samples.get(i);
-
-        const blob = makeWav(audioData, 44100);
-        if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
-        currentAudioUrl = URL.createObjectURL(blob);
-        customAudio.src = currentAudioUrl;
-        downloadAudio.href = currentAudioUrl;
-        customResult.hidden = false;
-        const voiceName = voice === "abigail" ? "Abigail" : "ABEL";
-        customStatus.textContent =
-          `${voiceName} generated ${(audioData.length / 44100).toFixed(2)} seconds of audio.`;
-      } catch (error) {
-        customStatus.textContent = `Could not synthesize text: ${error.message}`;
-      } finally {
-        if (samples && typeof samples.delete === "function") samples.delete();
-        generateButton.disabled = false;
+        c.stroke();
+        const a = res.air;
+        el("metrics").innerHTML =
+          '<div class="metric">Sound Speed<b>' + a.soundSpeedMs.toFixed(1) + ' m/s</b></div>' +
+          '<div class="metric">Air Density<b>' + a.densityKgM3.toFixed(3) + ' kg/m³</b></div>' +
+          '<div class="metric">Impedance<b>' + a.acousticImpedance.toFixed(1) + ' Pa·s/m</b></div>' +
+          '<div class="metric">Reynolds<b>' + Math.round(a.reynoldsNumber) + '</b></div>';
+        el("status").textContent = "Generated " + res.durationSeconds.toFixed(2) + " s of audio.";
+      } catch (err) {
+        el("status").textContent = "Error: " + err.message;
       }
     });
   </script>
